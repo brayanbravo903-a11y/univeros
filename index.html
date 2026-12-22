@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Galaxia de Amor · 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020107;
+      font-family: "Quicksand", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    /* Portada inicial */
+    .intro {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: radial-gradient(circle at 50% 42%, rgba(92, 16, 68, 0.92), rgba(2, 1, 7, 0.98) 74%);
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+    .intro.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .intro-box {
+      width: 100%;
+      max-width: 368px;
+      padding: 34px 24px 30px;
+      border-radius: 28px;
+      text-align: center;
+      background: linear-gradient(165deg, rgba(30, 8, 29, 0.92), rgba(8, 3, 14, 0.98));
+      border: 1px solid rgba(255, 185, 224, 0.36);
+      box-shadow: 0 0 70px rgba(236, 72, 153, 0.28);
+      backdrop-filter: blur(12px);
+    }
+    .intro h1 {
+      font-family: "Great Vibes", cursive;
+      font-size: clamp(2.6rem, 10vw, 3.6rem);
+      line-height: 1.05;
+      color: #fff2f8;
+      text-shadow: 0 0 22px rgba(255, 105, 170, 0.85);
+      margin-bottom: 8px;
+    }
+    .intro-sub {
+      font-size: 0.78rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #fbcfe8;
+      margin-bottom: 18px;
+    }
+    .intro-heart {
+      font-size: 2.2rem;
+      color: #ff5ca8;
+      text-shadow: 0 0 26px rgba(255, 92, 168, 0.95);
+      margin-bottom: 22px;
+      animation: pulse 1.7s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.13); }
+    }
+    .enter-btn {
+      background: linear-gradient(135deg, #f43f8e, #be185d);
+      border: 1px solid rgba(255, 225, 240, 0.62);
+      color: #fff;
+      font-family: "Quicksand", sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 0.14em;
+      padding: 12px 26px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(244, 63, 142, 0.55);
+    }
+    .enter-btn:active { transform: scale(0.96); }
+
+    /* HUD */
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .tag {
+      font-size: 0.72rem;
+      color: #ffe8f4;
+      background: rgba(18, 6, 22, 0.74);
+      border: 1px solid rgba(255, 185, 224, 0.3);
+      border-radius: 999px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+    }
+    .actions { display: flex; gap: 8px; pointer-events: auto; }
+    .btn-pill {
+      background: rgba(236, 72, 153, 0.24);
+      border: 1px solid rgba(255, 205, 232, 0.48);
+      color: #fff5fa;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .btn-pill:active { transform: scale(0.96); }
+
+    /* Toast de ayuda al tocar una frase */
+    .tap-hint {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 14;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 232, 245, 0.86);
+      background: rgba(20, 6, 24, 0.68);
+      border: 1px solid rgba(255, 185, 224, 0.28);
+      border-radius: 999px;
+      padding: 7px 16px;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Modal de carta con monitos */
+    .story-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(3, 1, 9, 0.74);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .story-modal.open { opacity: 1; visibility: visible; }
+    .story-card {
+      position: relative;
+      width: 100%;
+      max-width: 356px;
+      padding: 22px 20px 20px;
+      border-radius: 26px;
+      text-align: center;
+      background: linear-gradient(170deg, rgba(50, 14, 40, 0.97), rgba(11, 3, 16, 0.99));
+      border: 1px solid rgba(255, 192, 226, 0.42);
+      box-shadow: 0 0 60px rgba(244, 63, 142, 0.36);
+    }
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 205, 232, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .story-art {
+      width: 100%;
+      height: 152px;
+      border-radius: 20px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, rgba(255, 120, 185, 0.3), rgba(16, 4, 22, 0.95));
+      border: 1px solid rgba(255, 205, 230, 0.22);
+    }
+    .story-art canvas {
+      position: static;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .story-kicker {
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #f9a8d4;
+      margin-bottom: 4px;
+    }
+    .story-title {
+      font-family: "Great Vibes", cursive;
+      font-size: 2.35rem;
+      line-height: 1.05;
+      color: #fff3f9;
+      text-shadow: 0 0 14px rgba(255, 115, 175, 0.7);
+      margin-bottom: 8px;
+    }
+    .story-text {
+      font-size: 0.92rem;
+      line-height: 1.62;
+      color: #ffe9f3;
+      margin-bottom: 18px;
+    }
+    .story-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .nav-arrow {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 200, 228, 0.48);
+      background: rgba(236, 72, 153, 0.26);
+      color: #fff;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .story-dots { display: flex; gap: 6px; }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .dot.active { background: #ff69b4; width: 18px; }
+  </style>
+</head>
+<body>
+  <div class="intro" id="intro">
+    <div class="intro-box">
+      <h1>Una Galaxia de Amor</h1>
+      <p class="intro-sub">Empezar un 2027 juntos</p>
+      <div class="intro-heart">♥</div>
+      <button class="enter-btn" id="enterBtn">ENTRAR A NUESTRO UNIVERSO</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span class="tag">2027 · Gira en 3D</span>
+    <div class="actions">
+      <button class="btn-pill" id="storyBtn">Cartas</button>
+      <button class="btn-pill" id="centerBtn">Centrar</button>
+    </div>
+  </div>
+
+  <div class="tap-hint">Toca una frase en la galaxia para abrir su carta</div>
+
+  <canvas id="c"></canvas>
+
+  <div class="story-modal" id="storyModal">
+    <div class="story-card">
+      <button class="close-btn" id="closeStory" aria-label="Cerrar">×</button>
+      <div class="story-art">
+        <canvas id="artCanvas" width="640" height="304"></canvas>
+      </div>
+      <div class="story-kicker" id="storyKicker"></div>
+      <div class="story-title" id="storyTitle"></div>
+      <p class="story-text" id="storyText"></p>
+      <div class="story-nav">
+        <button class="nav-arrow" id="prevStory">‹</button>
+        <div class="story-dots" id="storyDots"></div>
+        <button class="nav-arrow" id="nextStory">›</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.165.0/build/three.module.js";
+
+    const canvas = document.getElementById("c");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x030108, 0.02);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 220);
+    camera.position.set(0, 5.2, 15.8);
+
+    // Textura radial suave con brillo tipo lente
+    function makeGlowTex(c0, c1, c2) {
+      const s = 128;
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = s;
+      const g = cv.getContext("2d");
+      const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      grad.addColorStop(0, c0);
+      grad.addColorStop(0.32, c1);
+      grad.addColorStop(1, c2);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, s, s);
+      return new THREE.CanvasTexture(cv);
+    }
+
+    // Placa translúcida con frase para tocar en 3D
+    function makePhraseSprite(text) {
+      const cv = document.createElement("canvas");
+      cv.width = 768;
+      cv.height = 160;
+      const g = cv.getContext("2d");
+
+      const pillGrad = g.createLinearGradient(60, 28, 708, 132);
+      pillGrad.addColorStop(0, "rgba(255, 92, 168, 0.14)");
+      pillGrad.addColorStop(0.5, "rgba(168, 85, 247, 0.22)");
+      pillGrad.addColorStop(1, "rgba(255, 92, 168, 0.14)");
+
+      g.fillStyle = pillGrad;
+      g.beginPath();
+      g.ellipse(384, 80, 325, 46, 0, 0, Math.PI * 2);
+      g.fill();
+
+      g.strokeStyle = "rgba(255, 205, 235, 0.52)";
+      g.lineWidth = 2.5;
+      g.stroke();
+
+      g.font = "700 33px Quicksand, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.shadowColor = "rgba(255, 85, 175, 0.95)";
+      g.shadowBlur = 18;
+      g.fillStyle = "#fff3f9";
+      g.fillText(text, 384, 82);
+
+      const tex = new THREE.CanvasTexture(cv);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false
+      }));
+      sp.scale.set(6.4, 1.33, 1);
+      return sp;
+    }
+
+    const starTex = makeGlowTex("rgba(255,255,255,1)", "rgba(255,140,205,0.72)", "rgba(0,0,0,0)");
+    const nebTex = makeGlowTex("rgba(255,75,165,0.22)", "rgba(126,34,206,0.11)", "rgba(0,0,0,0)");
+    const holeTex = makeGlowTex("rgba(0,0,0,1)", "rgba(16,2,16,0.88)", "rgba(255,60,150,0)");
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // 1. Vórtice difuminado en el centro (sin borde duro tipo tiro al blanco)
+    const vortexHalo = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 5.6),
+      new THREE.MeshBasicMaterial({
+        map: nebTex,
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    vortexHalo.rotation.x = -Math.PI / 2;
+    vortexHalo.position.y = -0.04;
+    world.add(vortexHalo);
+
+    const coreDark = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.8, 2.8),
+      new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false })
+    );
+    coreDark.rotation.x = -Math.PI / 2;
+    coreDark.position.y = 0.01;
+    world.add(coreDark);
+
+    // 2. Nebulosa en capas de la galaxia
+    const nCount = 150;
+    const nPos = new Float32Array(nCount * 3);
+    const nCol = new Float32Array(nCount * 3);
+    for (let i = 0; i < nCount; i++) {
+      const r = 1.6 + Math.random() * 8.6;
+      const a = Math.random() * Math.PI * 2;
+      nPos[i * 3] = Math.cos(a) * r;
+      nPos[i * 3 + 1] = (Math.random() - 0.5) * 0.45;
+      nPos[i * 3 + 2] = Math.sin(a) * r;
+      const c = new THREE.Color().setHSL(0.86 + Math.random() * 0.14, 0.88, 0.55);
+      nCol[i * 3] = c.r; nCol[i * 3 + 1] = c.g; nCol[i * 3 + 2] = c.b;
+    }
+    const nGeo = new THREE.BufferGeometry();
+    nGeo.setAttribute("position", new THREE.BufferAttribute(nPos, 3));
+    nGeo.setAttribute("color", new THREE.BufferAttribute(nCol, 3));
+    world.add(new THREE.Points(nGeo, new THREE.PointsMaterial({
+      size: 4.6,
+      map: nebTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })));
+
+    // 3. Espiral de 24,000 estrellas con brazos curvos y polvo luminoso
+    const gCount = 24000;
+    const gPos = new Float32Array(gCount * 3);
+    const gCol = new Float32Array(gCount * 3);
+    const cInner = new THREE.Color("#fff5fa");
+    const cMid = new THREE.Color("#ff4fa8");
+    const cOuter = new THREE.Color("#7c3aed");
+
+    for (let i = 0; i < gCount; i++) {
+      const r = 1.55 + Math.pow(Math.random(), 0.72) * 10.8;
+      const arms = 5;
+      const armAngle = (i % arms) * ((Math.PI * 2) / arms);
+      const twist = r * 0.74;
+      const spread = (Math.random() - 0.5) * (0.24 + r * 0.12);
+      const a = armAngle + twist + spread * 0.08;
+
+      gPos[i * 3] = Math.cos(a) * r;
+      gPos[i * 3 + 1] = (Math.random() - 0.5) * (0.16 + (1 - r / 13) * 0.34);
+      gPos[i * 3 + 2] = Math.sin(a) * r;
+
+      const t = Math.min(1, (r - 1.55) / 10.2);
+      const col = cInner.clone().lerp(cMid, Math.min(1, t * 1.45)).lerp(cOuter, Math.max(0, (t - 0.45) / 0.55));
+      gCol[i * 3] = col.r; gCol[i * 3 + 1] = col.g; gCol[i * 3 + 2] = col.b;
+    }
+    const gGeo = new THREE.BufferGeometry();
+    gGeo.setAttribute("position", new THREE.BufferAttribute(gPos, 3));
+    gGeo.setAttribute("color", new THREE.BufferAttribute(gCol, 3));
+    world.add(new THREE.Points(gGeo, new THREE.PointsMaterial({
+      size: 0.11,
+      map: starTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.94,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })));
+
+    // 4. Corazón 3D volumétrico de partículas flotando arriba
+    const heartGroup = new THREE.Group();
+    heartGroup.position.set(0, 3.15, 0);
+    scene.add(heartGroup);
+
+    const hCount = 7200;
+    const hPos = new Float32Array(hCount * 3);
+    const hCol = new Float32Array(hCount * 3);
+    const hCore = new THREE.Color("#fff2f8");
+    const hRim = new THREE.Color("#ff3b9a");
+
+    for (let i = 0; i < hCount; i++) {
+      const t = Math.random() * Math.PI * 2;
+      const fill = Math.pow(Math.random(), 0.3);
+      const hx = 16 * Math.pow(Math.sin(t), 3) * fill;
+      const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * fill;
+      const hz = (Math.random() - 0.5) * 2.5 * Math.sqrt(Math.max(0.05, 1 - fill * 0.62));
+      const sc = 0.105;
+
+      hPos[i * 3] = hx * sc;
+      hPos[i * 3 + 1] = hy * sc;
+      hPos[i * 3 + 2] = hz * sc;
+
+      const col = hCore.clone().lerp(hRim, fill);
+      hCol[i * 3] = col.r; hCol[i * 3 + 1] = col.g; hCol[i * 3 + 2] = col.b;
+    }
+    const hGeo = new THREE.BufferGeometry();
+    hGeo.setAttribute("position", new THREE.BufferAttribute(hPos, 3));
+    hGeo.setAttribute("color", new THREE.BufferAttribute(hCol, 3));
+    heartGroup.add(new THREE.Points(hGeo, new THREE.PointsMaterial({
+      size: 0.108,
+      map: starTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.96,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })));
+
+    // 5. Cartas interactivas (cada frase orbital abre su carta al tocarla)
+    const STORIES = [
+      {
+        label: "EMPEZAR UN 2027 JUNTOS",
+        kicker: "Carta 1 de 5 · 2027",
+        title: "Empezar un 2027 juntos",
+        text: "Que este 2027 nos encuentre tomados de la mano, riendo sin prisa y convirtiendo cada día en un recuerdo que brille para siempre.",
+        theme: "toast"
+      },
+      {
+        label: "MI AMOR ETERNO",
+        kicker: "Carta 2 de 5 · Promesa",
+        title: "Mi lugar favorito",
+        text: "No importa cuántas estrellas existan en esta galaxia: mi paz siempre empieza en tu voz y mi hogar eres tú.",
+        theme: "hug"
+      },
+      {
+        label: "ERES MAGIA",
+        kicker: "Carta 3 de 5 · Destellos",
+        title: "Eres pura magia",
+        text: "Tienes la costumbre preciosa de iluminar hasta los días más grises con una sola mirada.",
+        theme: "stars"
+      },
+      {
+        label: "SIEMPRE TÚ Y YO",
+        kicker: "Carta 4 de 5 · Nosotros",
+        title: "Siempre tú y yo",
+        text: "En cada plan, en cada desvelo y en cada nuevo comienzo, mi respuesta siempre eres tú.",
+        theme: "heart"
+      },
+      {
+        label: "NUEVO AÑO, MISMO AMOR",
+        kicker: "Carta 5 de 5 · Eternidad",
+        title: "Nuestro universo",
+        text: "Gracias por cada abrazo. Te elijo hoy, te elijo en este 2027 y te volvería a elegir en cada vida.",
+        theme: "moon"
+      }
+    ];
+
+    const phraseSprites = STORIES.map((st, idx) => {
+      const sp = makePhraseSprite(st.label);
+      sp.userData.storyIndex = idx;
+      world.add(sp);
+      return { sp, angle: (idx / STORIES.length) * Math.PI * 2, rad: 8.8 };
+    });
+
+    // 6. Cielo estrellado lejano + estrellas fugaces
+    const skyPos = new Float32Array(3800 * 3);
+    for (let i = 0; i < 3800 * 3; i++) skyPos[i] = (Math.random() - 0.5) * 130;
+    const sky = new THREE.Points(
+      new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(skyPos, 3)),
+      new THREE.PointsMaterial({ size: 0.16, map: starTex, color: 0xffeef8, transparent: true, opacity: 0.68, depthWrite: false })
+    );
+    scene.add(sky);
+
+    const shootingLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 0.01)]),
+      new THREE.LineBasicMaterial({ color: 0xfff0f8, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+    );
+    scene.add(shootingLine);
+
+    // Raycaster para tocar frases en 3D
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let rotY = 0, rotX = 0.28, dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0;
+
+    function pickPhrase(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(phraseSprites.map((p) => p.sp), false);
+      if (hits.length > 0) {
+        openStory(hits[0].object.userData.storyIndex);
+        return true;
+      }
+      return false;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      downX = lastX = e.clientX;
+      downY = lastY = e.clientY;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      rotY += (e.clientX - lastX) * 0.006;
+      rotX = Math.max(-0.22, Math.min(0.95, rotX + (e.clientY - lastY) * 0.005));
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener("pointerup", (e) => {
+      if (!dragging) return;
+      dragging = false;
+      const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (moved < 10) pickPhrase(e.clientX, e.clientY);
+    });
+
+    // Ilustración de monitos en Canvas para cada carta
+    const artCanvas = document.getElementById("artCanvas");
+    const artCtx = artCanvas.getContext("2d");
+
+    function drawCoupleArt(theme, time) {
+      const w = artCanvas.width, h = artCanvas.height;
+      artCtx.clearRect(0, 0, w, h);
+
+      // Estrellitas de fondo
+      for (let i = 0; i < 18; i++) {
+        const sx = ((i * 73) % w);
+        const sy = ((i * 41) % h);
+        const r = 1.5 + (i % 3) * 1.4;
+        artCtx.globalAlpha = 0.35 + 0.55 * Math.sin(time * 2.5 + i);
+        artCtx.fillStyle = i % 2 === 0 ? "#fbcfe8" : "#fde68a";
+        artCtx.beginPath();
+        artCtx.arc(sx, sy, r, 0, Math.PI * 2);
+        artCtx.fill();
+      }
+      artCtx.globalAlpha = 1;
+
+      const bob = Math.sin(time * 2.4) * 5;
+
+      // Monito izquierdo
+      artCtx.save();
+      artCtx.translate(230, 198 + bob);
+      artCtx.fillStyle = "#f472b6";
+      artCtx.beginPath();
+      artCtx.ellipse(0, 26, 36, 44, 0, 0, Math.PI * 2);
+      artCtx.fill();
+      artCtx.fillStyle = "#ffe4ef";
+      artCtx.beginPath();
+      artCtx.arc(0, -28, 34, 0, Math.PI * 2);
+      artCtx.fill();
+      artCtx.fillStyle = "#1f0b1d";
+      artCtx.beginPath();
+      artCtx.arc(-11, -30, 4, 0, Math.PI * 2);
+      artCtx.arc(11, -30, 4, 0, Math.PI * 2);
+      artCtx.fill();
+      artCtx.restore();
+
+      // Monito derecho
+      artCtx.save();
+      artCtx.translate(410, 198 - bob);
+      artCtx.fillStyle = "#c084fc";
+      artCtx.beginPath();
+      artCtx.ellipse(0, 26, 36, 44, 0, 0, Math.PI * 2);
+      artCtx.fill();
+      artCtx.fillStyle = "#ffe4ef";
+      artCtx.beginPath();
+      artCtx.arc(0, -28, 34, 0, Math.PI * 2);
+      artCtx.fill();
+      artCtx.fillStyle = "#1f0b1d";
+      artCtx.beginPath();
+      artCtx.arc(-11, -30, 4, 0, Math.PI * 2);
+      artCtx.arc(11, -30, 4, 0, Math.PI * 2);
+      artCtx.fill();
+      artCtx.restore();
+
+      // Corazón central entre ambos
+      const beat = 1 + Math.sin(time * 4.5) * 0.1;
+      artCtx.save();
+      artCtx.translate(320, 136);
+      artCtx.scale(beat, beat);
+      artCtx.fillStyle = theme === "moon" ? "#fde68a" : "#ff5ca8";
+      artCtx.shadowColor = "rgba(255, 92, 168, 0.9)";
+      artCtx.shadowBlur = 20;
+      artCtx.beginPath();
+      artCtx.moveTo(0, 24);
+      artCtx.bezierCurveTo(-36, -6, -28, -42, 0, -16);
+      artCtx.bezierCurveTo(28, -42, 36, -6, 0, 24);
+      artCtx.closePath();
+      artCtx.fill();
+      artCtx.restore();
+    }
+
+    let storyIdx = 0;
+    const storyModal = document.getElementById("storyModal");
+    const storyDots = document.getElementById("storyDots");
+
+    function renderStory() {
+      const s = STORIES[storyIdx];
+      document.getElementById("storyKicker").textContent = s.kicker;
+      document.getElementById("storyTitle").textContent = s.title;
+      document.getElementById("storyText").textContent = s.text;
+      storyDots.innerHTML = STORIES.map((_, i) => `<span class="dot ${i === storyIdx ? "active" : ""}"></span>`).join("");
+    }
+    function openStory(idx) {
+      storyIdx = (idx + STORIES.length) % STORIES.length;
+      renderStory();
+      storyModal.classList.add("open");
+    }
+    renderStory();
+
+    document.getElementById("enterBtn").addEventListener("click", () => document.getElementById("intro").classList.add("hidden"));
+    document.getElementById("centerBtn").addEventListener("click", () => { rotY = 0; rotX = 0.28; });
+    document.getElementById("storyBtn").addEventListener("click", () => openStory(storyIdx));
+    document.getElementById("closeStory").addEventListener("click", () => storyModal.classList.remove("open"));
+    document.getElementById("prevStory").addEventListener("click", () => openStory(storyIdx - 1));
+    document.getElementById("nextStory").addEventListener("click", () => openStory(storyIdx + 1));
+    storyModal.addEventListener("pointerdown", (e) => { if (e.target === storyModal) storyModal.classList.remove("open"); });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      const t = clock.getElapsedTime();
+
+      world.rotation.y = t * 0.11 + rotY;
+      world.rotation.x = rotX;
+
+      const pulse = 1 + Math.pow(Math.max(0, Math.sin(t * 3.0)), 6) * 0.08;
+      heartGroup.scale.setScalar(pulse);
+      heartGroup.position.y = 3.15 + Math.sin(t * 1.3) * 0.12;
+      heartGroup.rotation.y = Math.sin(t * 0.4) * 0.26 + rotY * 0.3;
+
+      for (const p of phraseSprites) {
+        const a = p.angle + t * 0.15;
+        p.sp.position.set(Math.cos(a) * p.rad, 0.45, Math.sin(a) * p.rad);
+        p.sp.quaternion.copy(camera.quaternion);
+      }
+
+      // Estrella fugaz periódica
+      const mPhase = (t % 5.5) / 5.5;
+      if (mPhase < 0.22) {
+        const k = mPhase / 0.22;
+        const x0 = -12 + k * 24;
+        const y0 = 9 - k * 8;
+        const z0 = -6 + k * 10;
+        const posAttr = shootingLine.geometry.attributes.position;
+        posAttr.setXYZ(0, x0, y0, z0);
+        posAttr.setXYZ(1, x0 - 2.6, y0 + 1.4, z0 - 1.2);
+        posAttr.needsUpdate = true;
+        shootingLine.material.opacity = Math.sin(k * Math.PI) * 0.85;
+      } else {
+        shootingLine.material.opacity = 0;
+      }
+
+      sky.rotation.y = t * 0.008;
+      renderer.render(scene, camera);
+
+      if (storyModal.classList.contains("open")) {
+        drawCoupleArt(STORIES[storyIdx].theme, t);
+      }
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
